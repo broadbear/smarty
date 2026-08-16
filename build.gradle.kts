@@ -48,6 +48,12 @@ tasks.register<JavaExec>("runMain") {
     mainClass.set("smarty.MainKt")
 }
 
+tasks.register<JavaExec>("runNeud") {
+    group = "application"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("smarty.NeudKt")
+}
+
 tasks.test {
     useJUnitPlatform()
 }
