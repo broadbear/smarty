@@ -3,7 +3,7 @@ package smarty
 class Neuron(val weights: DoubleArray, val bias: Double) {}
 
 class Layer(val neurons: Array<Neuron>) {
-    fun dot(input: Array<DoubleArray>): Array<DoubleArray> {
+    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
         val weights = neurons.map { it.weights }.toTypedArray()
         val biases = neurons.map { it.bias }.toDoubleArray()
         println("i=${input.contentDeepToString()}, wT=${transpose(weights).contentDeepToString()}, b=${biases.contentToString()}")
@@ -15,11 +15,40 @@ class Layer(val neurons: Array<Neuron>) {
     }
 }
 
+class LayerV2(val weights: Array<DoubleArray>, val biases: DoubleArray) {
+    private var weightsT: Array<DoubleArray>
+//    private var biasesT: Array<DoubleArray>
+    
+    init {
+        weightsT = transpose(weights)
+//        biasesT = transpose(biases)
+    }
+    
+    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
+        println("i=${input.contentDeepToString()}, wT=${weightsT.contentDeepToString()}, b=${biases.contentToString()}")
+        var output = dot(input, weightsT)
+        add(output, biases)
+        println("o=${output.contentDeepToString()}")
+        return output
+    }
+}
+
 class NeuralNetwork(val layers: Array<Layer>) {
-    fun process(input: Array<DoubleArray>): Array<DoubleArray> {
+    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
         var output = input
         for (layer in layers) {
-            output = layer.dot(output)
+            output = layer.forward(output)
+        }
+        
+        return output
+    }
+}
+
+class NeuralNetworkV2(val layers: Array<LayerV2>) {    
+    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
+        var output = input
+        for (layer in layers) {
+            output = layer.forward(output)
         }
         
         return output
@@ -51,6 +80,20 @@ fun main() {
     // layer made of neurons
     // each neuron consists of a vector of weights and a bias
     // output_n = dot(output_n-1, transpose(w_n)) + bias_n
+    // Also:
+    //  consider perf optimization:
+    //  - remove Neuron class, just use 2d arrays in Layer class
+    //  inputs = [x11, x12]
+    //           [x21, x22]
+    //           ...
+    //  weights = [w11, w21, w31] <- pre-transposed which avoids extra transpose step, neuron weights in columns
+    //            [w12, w22, w32]
+    //  biases = [b1]
+    //           [b2]
+    // todo:
+    // - biases may be wrong shape, should be 2d array with one column
+    // - create NeuralNetworkBuilder class that allows nueral network instance 
+    //   to be built up intuitively, and optimizes under the covers
     val network = NeuralNetwork(arrayOf(
         Layer(arrayOf(
             Neuron(doubleArrayOf(0.2, 0.8, -0.5), 0.1),
@@ -61,10 +104,27 @@ fun main() {
         ))
     ))
     
-    val output = network.process(arrayOf(
+    val o1 = network.forward(arrayOf(
         doubleArrayOf(1.0, 2.0, 3.0),
             doubleArrayOf(4.0, 5.0, 6.0)))
-    println(output.contentDeepToString())
+    println(o1.contentDeepToString())
+    
+    val n2 = NeuralNetworkV2(arrayOf(
+        LayerV2(arrayOf(
+            doubleArrayOf(0.2, 0.8, -0.5),
+            doubleArrayOf(-0.3, 0.5, 0.7)
+        ),
+        doubleArrayOf(0.1, -0.2)),
+        LayerV2(arrayOf(
+            doubleArrayOf(0.6, -0.1)
+        ),
+        doubleArrayOf(0.3))
+    ))
+
+    val o2 = n2.forward(arrayOf(
+        doubleArrayOf(1.0, 2.0, 3.0),
+            doubleArrayOf(4.0, 5.0, 6.0)))
+    println(o2.contentDeepToString())
 }
 
 fun dot(m1: Array<DoubleArray>, m2: Array<DoubleArray>): Array<DoubleArray> {
