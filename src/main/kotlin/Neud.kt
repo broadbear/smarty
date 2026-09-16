@@ -1,39 +1,89 @@
 package smarty
 
-class Neuron(val weights: DoubleArray, val bias: Double) {}
+import java.util.Random
 
-class Layer(val neurons: Array<Neuron>) {
-    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
-        val weights = neurons.map { it.weights }.toTypedArray()
-        val biases = neurons.map { it.bias }.toDoubleArray()
-        println("i=${input.contentDeepToString()}, wT=${transpose(weights).contentDeepToString()}, b=${biases.contentToString()}")
-        var output = dot(input, transpose(weights))
+import kotlin.math.exp
+
+interface Forwardable {
+    fun forward(input: Array<DoubleArray>): Array<DoubleArray>
+}
+
+class Layer(val name: String = ""): Forwardable {
+    private var weights: MutableList<DoubleArray> = mutableListOf()
+    private var biases: MutableList<MutableList<Double>> = mutableListOf()
+    private var weightsT: Array<DoubleArray>? = null
+    private var biasesT: Array<DoubleArray>? = null
+    var activation: Forwardable? = null
+    
+    fun addNeuron(weights: DoubleArray, bias: Double) {
+        this.weights.add(weights)
+        this.biases.getOrNull(0)?.add(bias) ?: this.biases.add(mutableListOf(bias))
+    }
+    
+    fun build() {
+        if (weights.size == 0 || biases.size == 0) return
+        weightsT = transpose(weights.toTypedArray())
+        val tmpBiases = biases.map { it.toDoubleArray() }.toTypedArray()
+        biasesT = transpose(tmpBiases)
+    }
+    
+    override fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
+        println("layer=${name}")
+        println("i=${input.contentDeepToString()}, wT=${weightsT.contentDeepToString()}, b=${biasesT.contentDeepToString()}")
+        var output = dot(input, weightsT!!)
+        add(output, biasesT!!)
         println("o=${output.contentDeepToString()}")
-        add(output, biases)
+        activation?.let {
+            output = it.forward(output)
+        }
+        println("oa=${output.contentDeepToString()}")
+        return output
+    }
+}
+
+class NeuralNetwork private constructor(val layers: Array<Forwardable>) {
+    class Builder() {
+        private val layers = mutableListOf<Forwardable>()
+        private var currLayer: Layer = Layer()
+    
+        fun newLayer(name: String = "default"): Builder {
+            currLayer.build()
+            currLayer = Layer(name)
+            layers.add(currLayer)
+            return this
+        }
         
-        return output
+        fun newRandomLayer(name: String = "default", numInputs: Int, numNeurons: Int): Builder {
+            currLayer.build()
+            currLayer = Layer(name)
+            layers.add(currLayer)
+            for (i in 0 until numNeurons) {
+                val random = Random()
+                val weights = DoubleArray(numInputs) { random.nextGaussian() * 0.01 }
+                val bias = 0.0
+                currLayer.addNeuron(weights, bias)
+            }
+            return this
+        }
+        
+        fun addActivation(activation: Forwardable): Builder {
+            currLayer.activation = activation
+            return this
+        }
+        
+        fun addNeuron(weights: DoubleArray, bias: Double): Builder {
+            requireNotNull(currLayer) { "Must call newLayer() before adding neurons." }
+            
+            currLayer.addNeuron(weights, bias)
+            return this
+        }
+                
+        fun build(): NeuralNetwork {
+            currLayer.build()
+            return NeuralNetwork(layers.toTypedArray())
+        }        
     }
-}
-
-class LayerV2(val weights: Array<DoubleArray>, val biases: DoubleArray) {
-    private var weightsT: Array<DoubleArray>
-//    private var biasesT: Array<DoubleArray>
     
-    init {
-        weightsT = transpose(weights)
-//        biasesT = transpose(biases)
-    }
-    
-    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
-        println("i=${input.contentDeepToString()}, wT=${weightsT.contentDeepToString()}, b=${biases.contentToString()}")
-        var output = dot(input, weightsT)
-        add(output, biases)
-        println("o=${output.contentDeepToString()}")
-        return output
-    }
-}
-
-class NeuralNetwork(val layers: Array<Layer>) {
     fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
         var output = input
         for (layer in layers) {
@@ -44,14 +94,23 @@ class NeuralNetwork(val layers: Array<Layer>) {
     }
 }
 
-class NeuralNetworkV2(val layers: Array<LayerV2>) {    
-    fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
-        var output = input
-        for (layer in layers) {
-            output = layer.forward(output)
-        }
-        
-        return output
+interface Activation {
+}
+
+class Relu: Activation, Forwardable {
+    override fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
+        return input
+            .map { row -> row.map { value -> Math.max(0.0, value) }.toDoubleArray() }
+            .toTypedArray()
+    }
+}
+
+class SoftMax: Activation, Forwardable {
+    override fun forward(input: Array<DoubleArray>): Array<DoubleArray> {
+        val maxByRow = max(input, Axis.ROW, keepDims = true)
+        val expValues = exp(sub(input, maxByRow))
+        val probabilities = div(expValues, sum(expValues, Axis.ROW, keepDims = true))
+        return probabilities
     }
 }
 
@@ -75,6 +134,31 @@ fun main() {
     val transResult = transpose(m1)
     println(transResult.contentDeepToString()) // Output: [[1.0, 4.0], [2.0, 5.0], [3.0, 6.0]]
     
+    println("max testing")
+    val inputs = arrayOf(
+        doubleArrayOf(1.0, 2.0, 3.0, 2.5),
+        doubleArrayOf(2.0, 5.0, -1.0, 2.0),
+        doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
+    )
+    println("input=${inputs.contentDeepToString()}") // Output: [[1.0, 2.0, 3.0, 2.5], [2.0, 5.0, -1.0, 2.0], [-1.5, 2.7, 3.3, -0.8]]  
+    val maxByRow = max(inputs, Axis.ROW, keepDims = true)
+    println("maxByRow=${maxByRow.contentDeepToString()}") // Output: [[3.0], [5.0], [3.3]]
+    
+    val maxByCol = max(inputs, Axis.COLUMN, keepDims = true)
+    println("maxByCol=${maxByCol.contentDeepToString()}") // Output: [[2.0, 5.0, 3.3, 2.5]]
+    
+    println("exp values")
+    val expValues = exp(sub(inputs, maxByRow))
+    println("expValues=${expValues.contentDeepToString()}")
+    
+    println("probabilities")
+    val probabilities = div(expValues, sum(expValues, Axis.ROW, keepDims = true))
+    println("probabilities=${probabilities.contentDeepToString()}")
+    
+    println("sum of probabilities by row")
+    val sumProbabilities = sum(probabilities, Axis.ROW, keepDims = true)
+    println("sums=${sumProbabilities.contentDeepToString()}") // Output: [[1.0], [1.0], [1.0]]
+    
     // Notes:
     // dot(x, transpose(w)) where x is input and w is weight matrix
     // layer made of neurons
@@ -93,43 +177,50 @@ fun main() {
     // todo:
     // - biases may be wrong shape, should be 2d array with one column
     // - create NeuralNetworkBuilder class that allows nueral network instance 
-    //   to be built up intuitively, and optimizes under the covers
-    val network = NeuralNetwork(arrayOf(
-        Layer(arrayOf(
-            Neuron(doubleArrayOf(0.2, 0.8, -0.5), 0.1),
-            Neuron(doubleArrayOf(-0.3, 0.5, 0.7), -0.2)
-        )),
-        Layer(arrayOf(
-            Neuron(doubleArrayOf(0.6, -0.1), 0.3)
-        ))
-    ))
+    //   to be built up intuitively, and optimizes under the covers    
     
-    val o1 = network.forward(arrayOf(
-        doubleArrayOf(1.0, 2.0, 3.0),
-            doubleArrayOf(4.0, 5.0, 6.0)))
-    println(o1.contentDeepToString())
+    // X.w_1 + b_1 -> f_1=Relu(X.w_1 + b_1) -> f_1.w_2 + b_2 -> f_2=SoftMax(f_1.w_2 + b_2)
+    println("n2")
+    val n2 = NeuralNetwork.Builder()
+        .newLayer("layer1")
+            .addNeuron(doubleArrayOf(0.2, 0.8), 0.1)
+            .addNeuron(doubleArrayOf(-0.3, 0.5), -0.2)
+            .addNeuron(doubleArrayOf(-0.3, 0.5), -0.2)            
+            .addActivation(Relu())
+        .newLayer("layer2")
+            .addNeuron(doubleArrayOf(0.6, -0.1, 1.0), 0.3)
+            .addNeuron(doubleArrayOf(0.6, -0.1, 1.0), 0.3)
+            .addNeuron(doubleArrayOf(0.6, -0.1, 1.0), 0.3)
+            .addActivation(SoftMax())
+        .build()
     
-    val n2 = NeuralNetworkV2(arrayOf(
-        LayerV2(arrayOf(
-            doubleArrayOf(0.2, 0.8, -0.5),
-            doubleArrayOf(-0.3, 0.5, 0.7)
-        ),
-        doubleArrayOf(0.1, -0.2)),
-        LayerV2(arrayOf(
-            doubleArrayOf(0.6, -0.1)
-        ),
-        doubleArrayOf(0.3))
-    ))
-
     val o2 = n2.forward(arrayOf(
-        doubleArrayOf(1.0, 2.0, 3.0),
-            doubleArrayOf(4.0, 5.0, 6.0)))
-    println(o2.contentDeepToString())
+        doubleArrayOf(1.0, 2.0),
+        doubleArrayOf(4.0, 5.0),
+        doubleArrayOf(7.0, 8.0)
+    ))
+    println("o2=${o2.contentDeepToString()}")
+    
+    // ex: at the layer level:
+    //     self.weights = 0.01 * np.random.rand(n_inputs, n_neurons)
+    //     self.biases = np.zeros((1, n_neurons))
+    println("n3")
+    val n3 = NeuralNetwork.Builder()
+        .newRandomLayer("layer1", numInputs = 2, numNeurons = 3)
+            .addActivation(Relu())
+        .newRandomLayer("layer2", numInputs = 3, numNeurons = 3)
+            .addActivation(SoftMax())
+        .build()
+
+    val o3 = n3.forward(Array(100) {
+        doubleArrayOf(Math.random(), Math.random())
+    })
+    println("o3=${o3.contentDeepToString()}")
 }
 
 fun dot(m1: Array<DoubleArray>, m2: Array<DoubleArray>): Array<DoubleArray> {
     if (m1[0].size != m2.size) {
-        throw IllegalArgumentException("Matrix dimensions do not match for multiplication.")
+        throw IllegalArgumentException("Matrix dimensions do not match for multiplication. m1=${m1.size}x${m1[0].size} m2=${m2.size}x${m2[0].size}")
     }
     
     val result = Array(m1.size) { DoubleArray(m2[0].size) }
@@ -146,18 +237,103 @@ fun dot(m1: Array<DoubleArray>, m2: Array<DoubleArray>): Array<DoubleArray> {
     return result
 }
 
-fun add(m: Array<DoubleArray>, b: DoubleArray): Array<DoubleArray> {
-    if (m[0].size != b.size) {
+fun add(a: Array<DoubleArray>, b: Array<DoubleArray>): Array<DoubleArray> {
+    if (a[0].size != b.size) {
         throw IllegalArgumentException("Matrix dimensions do not match for addition.")
     }
     
-    for (i in m.indices) {
-        for (j in m[0].indices) {
-            m[i][j] += b[j]
+    for (i in a.indices) {
+        for (j in a[0].indices) {
+            a[i][j] += b[j][0]
         }
     }
     
-    return m
+    return a
+}
+
+fun sub(a: Array<DoubleArray>, b: Array<DoubleArray>): Array<DoubleArray> {    
+    if (a.size != b.size) {
+        throw IllegalArgumentException("Matrix dimensions do not match for subtraction.")
+    }
+    
+    for (i in a.indices) {
+        for (j in a[0].indices) {
+            a[i][j] -= b[i][0]
+        }
+    }
+    
+    return a
+}
+
+fun div(a: Array<DoubleArray>, b: Array<DoubleArray>): Array<DoubleArray> {
+    if (a.size != b.size) {
+     throw IllegalArgumentException("Matrix dimensions do not match for division.")        
+    }
+
+    for (i in a.indices) {
+        for (j in a[0].indices) {
+            a[i][j] /= b[i][0]
+        }
+    }
+    
+    return a
+}
+
+// fairly numpy compatible
+fun sum(m: Array<DoubleArray>, axis: Axis?, keepDims: Boolean = false): Array<DoubleArray> {
+    val result = when (axis) {
+        Axis.ROW -> {
+            val sums = m.map { row -> row.sum() }.toDoubleArray()
+            if (keepDims) {
+                sums.map { sum -> doubleArrayOf(sum) }.toTypedArray()
+            } else {
+                arrayOf(sums)
+            }
+        }
+        Axis.COLUMN -> {
+            val sums = DoubleArray(m[0].size) { colIndex ->
+                m.sumOf { row -> row[colIndex] }
+            }
+            if (keepDims) {
+                arrayOf(sums)
+            } else {
+                sums.map { sum -> doubleArrayOf(sum) }.toTypedArray()
+            }
+        }
+        null -> {
+            val totalSum = m.sumOf { row -> row.sum() }
+            arrayOf(doubleArrayOf(totalSum))
+        }
+    }
+    
+    return result
+}
+
+fun max(input: Array<DoubleArray>, axis: Axis, keepDims: Boolean = false): Array<DoubleArray> {
+    return when (axis) {
+        Axis.ROW -> {
+            val maxValues = input.map { row -> row.max() }.toDoubleArray()
+            if (keepDims) {
+                maxValues.map { doubleArrayOf(it) }.toTypedArray()
+            } else {
+                arrayOf(maxValues)
+            }
+        }
+        Axis.COLUMN -> {
+            val maxValues = DoubleArray(input[0].size) { col ->
+                input.maxOf { row -> row[col] }                
+            }
+            if (keepDims) {
+                arrayOf(maxValues)
+            } else {
+                maxValues.map { doubleArrayOf(it) }.toTypedArray()
+            }
+        }
+    }
+}
+
+fun exp(input: Array<DoubleArray>): Array<DoubleArray> {
+    return input.map { row -> row.map { kotlin.math.exp(it) }.toDoubleArray() }.toTypedArray()
 }
 
 fun transpose(m: Array<DoubleArray>): Array<DoubleArray> {
@@ -170,3 +346,9 @@ fun transpose(m: Array<DoubleArray>): Array<DoubleArray> {
     
     return result
 }
+
+enum class Axis {
+    COLUMN,
+    ROW
+}
+
