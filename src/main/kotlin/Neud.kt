@@ -204,6 +204,10 @@ fun main() {
     // ex: at the layer level:
     //     self.weights = 0.01 * np.random.rand(n_inputs, n_neurons)
     //     self.biases = np.zeros((1, n_neurons))
+    // categorical cross entropy loss function
+    // - take softmax outputs, classify each row (which row has highest percentage))
+    // - take -log of each row max
+    // - take mean of all rows
     println("n3")
     val n3 = NeuralNetwork.Builder()
         .newRandomLayer("layer1", numInputs = 2, numNeurons = 3)

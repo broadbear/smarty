@@ -54,6 +54,16 @@ tasks.register<JavaExec>("runNeud") {
     mainClass.set("smarty.NeudKt")
 }
 
+tasks.register<JavaExec>("runMat") {
+    group = "application"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("smarty.MatrixKt")
+}
+
 tasks.test {
     useJUnitPlatform()
+    testLogging {
+        showStandardStreams = true
+        events("passed", "failed", "skipped", "standardOut", "standardError")
+    }
 }
