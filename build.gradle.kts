@@ -24,6 +24,7 @@ dependencies {
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("com.fasterxml.jackson.module:jackson-module-kotlin")
     testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
 }
 
 application {
@@ -65,6 +66,7 @@ tasks.test {
     useJUnitPlatform()
     testLogging {
         showStandardStreams = true
+        showStackTraces = true
         events("passed", "failed", "skipped", "standardOut", "standardError")
     }
 }
