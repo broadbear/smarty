@@ -16,7 +16,7 @@ class NeudTest {
             doubleArrayOf(11.0, 12.0)
         )
 
-        val actual = dot(m1, m2)
+        val actual = MatrixOps.dot(m1, m2)
         val expected = arrayOf(
             doubleArrayOf(58.0, 64.0),
             doubleArrayOf(139.0, 154.0)
@@ -36,7 +36,7 @@ class NeudTest {
             doubleArrayOf(-1.0)
         )
 
-        val actual = add(matrix, biases)
+        val actual = MatrixOps.add(matrix, biases)
         val expected = arrayOf(
             doubleArrayOf(11.0, 1.0),
             doubleArrayOf(14.0, 4.0)
@@ -52,7 +52,7 @@ class NeudTest {
             doubleArrayOf(4.0, 5.0, 6.0)
         )
 
-        val actual = transpose(input)
+        val actual = MatrixOps.transpose(input)
         val expected = arrayOf(
             doubleArrayOf(1.0, 4.0),
             doubleArrayOf(2.0, 5.0),
@@ -70,7 +70,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = max(input, Axis.ROW, keepDims = true)
+        val actual = MatrixOps.max(input, MatrixOps.Axis.ROW, keepDims = true)
         val expected = arrayOf(
             doubleArrayOf(3.0),
             doubleArrayOf(5.0),
@@ -88,7 +88,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = max(input, Axis.ROW, keepDims = false)
+        val actual = MatrixOps.max(input, MatrixOps.Axis.ROW, keepDims = false)
         val expected = arrayOf(
             doubleArrayOf(3.0, 5.0, 3.3)
         )
@@ -104,7 +104,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = max(input, Axis.COLUMN, keepDims = true)
+        val actual = MatrixOps.max(input, MatrixOps.Axis.COLUMN, keepDims = true)
         val expected = arrayOf(
             doubleArrayOf(2.0, 5.0, 3.3, 2.5)
         )
@@ -120,7 +120,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = max(input, Axis.COLUMN, keepDims = false)
+        val actual = MatrixOps.max(input, MatrixOps.Axis.COLUMN, keepDims = false)
         val expected = arrayOf(
             doubleArrayOf(2.0),
             doubleArrayOf(5.0),
@@ -139,7 +139,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = sum(input, Axis.ROW, keepDims = true)
+        val actual = MatrixOps.sum(input, MatrixOps.Axis.ROW, keepDims = true)
         val expected = arrayOf(
             doubleArrayOf(8.5),
             doubleArrayOf(8.0),
@@ -157,7 +157,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = sum(input, Axis.ROW, keepDims = false)
+        val actual = MatrixOps.sum(input, MatrixOps.Axis.ROW, keepDims = false)
         val expected = arrayOf(
             doubleArrayOf(8.5, 8.0, 3.7)
         )
@@ -173,7 +173,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = sum(input, Axis.COLUMN, keepDims = true)
+        val actual = MatrixOps.sum(input, MatrixOps.Axis.COLUMN, keepDims = true)
         val expected = arrayOf(
             doubleArrayOf(1.5, 9.7, 5.3, 3.7)
         )
@@ -189,7 +189,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = sum(input, Axis.COLUMN, keepDims = false)
+        val actual = MatrixOps.sum(input, MatrixOps.Axis.COLUMN, keepDims = false)
         val expected = arrayOf(
             doubleArrayOf(1.5),
             doubleArrayOf(9.7),
@@ -208,7 +208,7 @@ class NeudTest {
             doubleArrayOf(-1.5, 2.7, 3.3, -0.8)
         )
 
-        val actual = sum(input, null)
+        val actual = MatrixOps.sum(input, null)
         val expected = arrayOf(
             doubleArrayOf(20.2)
         )
@@ -261,7 +261,7 @@ class NeudTest {
             doubleArrayOf(-1.0, 0.5, -0.5)
         )
 
-        val actual = exp(input)
+        val actual = MatrixOps.exp(input)
         val expected = arrayOf(
             doubleArrayOf(1.0, Math.E, Math.exp(2.0)),
             doubleArrayOf(Math.exp(-1.0), Math.exp(0.5), Math.exp(-0.5))
@@ -277,7 +277,7 @@ class NeudTest {
             doubleArrayOf(-0.1, 0.0, 0.1)
         )
 
-        val actual = exp(input)
+        val actual = MatrixOps.exp(input)
         val expected = arrayOf(
             doubleArrayOf(Math.exp(-5.0), Math.exp(-2.0), Math.exp(-1.0)),
             doubleArrayOf(Math.exp(-0.1), 1.0, Math.exp(0.1))
@@ -292,7 +292,7 @@ class NeudTest {
             doubleArrayOf(1.0)
         )
 
-        val actual = exp(input)
+        val actual = MatrixOps.exp(input)
         val expected = arrayOf(
             doubleArrayOf(Math.E)
         )
@@ -311,7 +311,7 @@ class NeudTest {
             doubleArrayOf(5.0)
         )
 
-        val actual = div(numerator, divisor)
+        val actual = MatrixOps.div(numerator, divisor)
         val expected = arrayOf(
             doubleArrayOf(2.0, 4.0),
             doubleArrayOf(1.2, 2.0)
@@ -331,7 +331,7 @@ class NeudTest {
             doubleArrayOf(2.5)
         )
 
-        val actual = div(numerator, divisor)
+        val actual = MatrixOps.div(numerator, divisor)
         val expected = arrayOf(
             doubleArrayOf(3.0, 5.0, 7.0),
             doubleArrayOf(1.8, 2.2, 2.6)
@@ -349,7 +349,7 @@ class NeudTest {
             doubleArrayOf(5.0)
         )
 
-        val actual = div(numerator, divisor)
+        val actual = MatrixOps.div(numerator, divisor)
         val expected = arrayOf(
             doubleArrayOf(2.0, 4.0, 6.0)
         )
@@ -370,7 +370,7 @@ class NeudTest {
             doubleArrayOf(3.0)
         )
 
-        val actual = div(numerator, divisor)
+        val actual = MatrixOps.div(numerator, divisor)
         val expected = arrayOf(
             doubleArrayOf(5.0),
             doubleArrayOf(4.0),

@@ -18,11 +18,11 @@ class MatrixTest {
 
     @Test
     fun `multiply`() = runTest {
-        val m1 = Matrix(arrayOf(doubleArrayOf(1.0, 2.0, 3.0), doubleArrayOf(1.0, 2.0, 3.0)))
-        val m2 = Matrix(arrayOf(doubleArrayOf(1.0, 2.0), doubleArrayOf(1.0, 2.0), doubleArrayOf(1.0, 2.0)))
+        val m1 = Matrix(arrayOf(doubleArrayOf(1.0, 2.0, 3.0), doubleArrayOf(4.0, 5.0, 6.0)))
+        val m2 = Matrix(arrayOf(doubleArrayOf(1.0, 2.0), doubleArrayOf(3.0, 4.0), doubleArrayOf(5.0, 6.0)))
         val m3 = m1.multAsync(m2)
         
-        val expected = Matrix(arrayOf(doubleArrayOf(6.0, 12.0), doubleArrayOf(6.0, 12.0)))
+        val expected = Matrix(arrayOf(doubleArrayOf(22.0, 28.0), doubleArrayOf(49.0, 64.0)))
         println("m1: ${m1.contentDeepToString()}")
         println("m2: ${m2.contentDeepToString()}")
         println("m3: ${m3.contentDeepToString()}")
@@ -52,9 +52,9 @@ class MatrixTest {
     @Test
     fun `report timing difference between sync and async multiply on large random matrices`() = runBlocking {
         val random = Random(1234)
-        val rowsA = 600
-        val shared = 600
-        val colsB = 600
+        val rowsA = 2000
+        val shared = 2000
+        val colsB = 2000
 
         val m1 = Matrix(Array(rowsA) { DoubleArray(shared) { random.nextDouble(0.0, 1.0) } })
         val m2 = Matrix(Array(shared) { DoubleArray(colsB) { random.nextDouble(0.0, 1.0) } })
